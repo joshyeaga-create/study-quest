@@ -3,7 +3,7 @@
  * Zero external audio files — works offline and inside single-file exports.
  */
 
-type BgmTrack = 'none' | 'title' | 'briefing' | 'audit' | 'showdown'
+export type BgmTrack = 'none' | 'title' | 'prologue' | 'briefing' | 'audit' | 'showdown'
 
 class RetroAudioEngine {
   private ctx: AudioContext | null = null
@@ -108,6 +108,49 @@ class RetroAudioEngine {
     this.playTone(880, 0.055, 'triangle', 0.035, 0.035)
   }
 
+  public playSnapClick() {
+    if (!this.sfxEnabled) return
+    this.playTone(520, 0.05, 'triangle', 0.065, 0, 780)
+    this.playTone(1040, 0.06, 'square', 0.035, 0.03)
+  }
+
+  public playComboChime(streak = 1) {
+    if (!this.sfxEnabled) return
+    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66]
+    const base = scale[Math.min(streak - 1, scale.length - 1)]
+    this.playTone(base, 0.09, 'triangle', 0.065, 0)
+    this.playTone(base * 1.25, 0.14, 'square', 0.045, 0.06)
+  }
+
+  public playMarkerSwipe() {
+    if (!this.sfxEnabled) return
+    this.playTone(260, 0.07, 'sawtooth', 0.04, 0, 150)
+    this.playTone(190, 0.08, 'triangle', 0.05, 0.04, 120)
+  }
+
+  public playStampThud() {
+    if (!this.sfxEnabled) return
+    // Heavy Papers, Please rubber stamp impact
+    this.playTone(155, 0.14, 'triangle', 0.14, 0, 44)
+    this.playTone(92, 0.18, 'sawtooth', 0.08, 0.01, 38)
+    this.playTone(320, 0.06, 'square', 0.04, 0.02, 180)
+  }
+
+  public playSealShatter() {
+    if (!this.sfxEnabled) return
+    // Dramatic wax/crystal crack + low warning thud when losing an Exam Mode seal
+    this.playTone(130, 0.25, 'sawtooth', 0.11, 0, 52)
+    this.playTone(880, 0.06, 'square', 0.05, 0.03, 420)
+    this.playTone(620, 0.07, 'square', 0.045, 0.08, 280)
+    this.playTone(420, 0.12, 'sawtooth', 0.05, 0.13, 140)
+  }
+
+  public playHeartbeat() {
+    if (!this.sfxEnabled) return
+    this.playTone(72, 0.11, 'sine', 0.085, 0, 48)
+    this.playTone(66, 0.13, 'sine', 0.065, 0.16, 44)
+  }
+
   public playFolioChime() {
     if (!this.sfxEnabled) return
     this.playTone(523.25, 0.09, 'triangle', 0.065, 0)
@@ -186,25 +229,35 @@ class RetroAudioEngine {
     this.stopBgmLoop()
     if (typeof window === 'undefined') return
 
-    // Tasteful, low-volume GBA-style looping motifs
-    const patterns: Record<Exclude<BgmTrack, 'none'>, { tempoMs: number; melody: number[]; bass: number[] }> = {
+    // Tasteful, low-volume GBA/DS looping motifs — cozy study vs high-tension trial!
+    const patterns: Record<
+      Exclude<BgmTrack, 'none'>,
+      { tempoMs: number; melody: number[]; bass: number[]; pulse?: boolean }
+    > = {
       title: {
         tempoMs: 360,
         melody: [293.66, 0, 349.23, 440, 392, 0, 349.23, 329.63, 293.66, 0, 440, 523.25, 440, 0, 392, 349.23],
         bass: [146.83, 0, 146.83, 0, 130.81, 0, 130.81, 0, 116.54, 0, 116.54, 0, 130.81, 0, 146.83, 0],
       },
+      prologue: {
+        tempoMs: 350,
+        melody: [261.63, 329.63, 392, 0, 440, 392, 329.63, 0, 293.66, 349.23, 440, 0, 392, 329.63, 293.66, 0],
+        bass: [130.81, 0, 196, 0, 174.61, 0, 130.81, 0, 146.83, 0, 220, 0, 196, 0, 146.83, 0],
+      },
       briefing: {
-        tempoMs: 320,
+        tempoMs: 300,
         melody: [329.63, 392, 440, 0, 392, 329.63, 293.66, 0, 349.23, 440, 493.88, 0, 440, 392, 329.63, 0],
         bass: [146.83, 0, 220, 0, 130.81, 0, 196, 0, 116.54, 0, 174.61, 0, 130.81, 0, 196, 0],
       },
       audit: {
-        tempoMs: 215,
+        tempoMs: 195,
+        pulse: true,
         melody: [293.66, 0, 349.23, 329.63, 293.66, 0, 440, 0, 415.3, 440, 349.23, 0, 329.63, 293.66, 261.63, 0],
         bass: [146.83, 146.83, 0, 146.83, 130.81, 130.81, 0, 130.81, 116.54, 116.54, 0, 116.54, 110, 0, 130.81, 0],
       },
       showdown: {
-        tempoMs: 175,
+        tempoMs: 160,
+        pulse: true,
         melody: [440, 0, 523.25, 493.88, 440, 587.33, 523.25, 0, 440, 0, 659.25, 587.33, 523.25, 493.88, 440, 0],
         bass: [146.83, 293.66, 146.83, 293.66, 116.54, 233.08, 116.54, 233.08, 130.81, 261.63, 130.81, 261.63, 110, 220, 130.81, 261.63],
       },
@@ -219,10 +272,15 @@ class RetroAudioEngine {
       const m = pattern.melody[idx]
       const b = pattern.bass[idx]
       if (m > 0) {
-        this.playTone(m, (pattern.tempoMs / 1000) * 0.78, 'triangle', 0.022)
+        this.playTone(
+          m,
+          (pattern.tempoMs / 1000) * 0.78,
+          pattern.pulse ? 'square' : 'triangle',
+          pattern.pulse ? 0.017 : 0.022,
+        )
       }
       if (b > 0) {
-        this.playTone(b, (pattern.tempoMs / 1000) * 0.7, 'sine', 0.028)
+        this.playTone(b, (pattern.tempoMs / 1000) * 0.7, 'sine', pattern.pulse ? 0.032 : 0.026)
       }
       this.stepIndex++
     }, pattern.tempoMs)

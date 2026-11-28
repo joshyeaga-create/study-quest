@@ -30,6 +30,14 @@ export interface CharacterDef {
   sprites: Partial<Record<ExpressionKey, string>>
 }
 
+export type DiagramId =
+  | 'research-pipeline'
+  | 'sources-pyramid'
+  | 'methodology-map'
+  | 'privacy-shield'
+  | 'journal-compass'
+  | 'access-routes'
+
 export interface EvidenceCard {
   id: string
   category: BilingualText
@@ -40,14 +48,32 @@ export interface EvidenceCard {
   keyPoints: BilingualText[]
   formula?: string
   codeBlock?: string
-  diagramId?:
-    | 'research-pipeline'
-    | 'sources-pyramid'
-    | 'methodology-map'
-    | 'privacy-shield'
-    | 'journal-compass'
-    | 'access-routes'
+  diagramId?: DiagramId
   unlockedAtStepId?: string
+}
+
+export interface ChalkboardCompareSide {
+  badge: BilingualText
+  heading: BilingualText
+  example: BilingualText
+  verdict: 'good' | 'bad' | 'neutral'
+}
+
+export interface ChalkboardTile {
+  icon: string
+  title: BilingualText
+  detail: BilingualText
+  accent?: 'gold' | 'teal' | 'crimson' | 'slate'
+}
+
+export interface ChalkboardVisual {
+  kicker: BilingualText
+  title: BilingualText
+  layout: 'diagram' | 'compare' | 'tiles'
+  diagramId?: DiagramId
+  caption?: BilingualText
+  compare?: [ChalkboardCompareSide, ChalkboardCompareSide]
+  tiles?: ChalkboardTile[]
 }
 
 export interface DialogueLine {
@@ -60,6 +86,8 @@ export interface DialogueLine {
   flash?: boolean
   unlockEvidenceIds?: string[]
   shoutBanner?: BilingualText
+  /** Live visual teaching board displayed right on the top stage beside the speaker */
+  chalkboard?: ChalkboardVisual
 }
 
 export interface BriefingChoice {
@@ -82,6 +110,168 @@ export interface BriefingStep {
   backgroundId: string
   lines: DialogueLine[]
   checkIn?: BriefingChoice
+}
+
+/* ==========================================================================
+   5 REUSABLE TACTILE MINI-GAME STEP TYPES
+   ========================================================================== */
+
+export interface BlueprintSequenceItem {
+  id: string
+  label: BilingualText
+  sublabel?: BilingualText
+  icon?: string
+}
+
+export interface BlueprintMatchRound {
+  id: string
+  scenario: BilingualText
+  correctOptionId: string
+  options: {
+    id: string
+    label: BilingualText
+    icon?: string
+  }[]
+  explanation: BilingualText
+  wrongFeedback: BilingualText
+}
+
+export interface BlueprintBuilderStep {
+  id: string
+  type: 'blueprint_builder'
+  mode: 'sequence' | 'match'
+  title: BilingualText
+  instruction: BilingualText
+  backgroundId: string
+  conceptTag: BilingualText
+  /** For mode === 'sequence': items listed in their TRUE logical order */
+  orderedItems?: BlueprintSequenceItem[]
+  /** Initial scrambled order of item IDs */
+  scrambledOrder?: string[]
+  sequenceWrongHint?: BilingualText
+  /** For mode === 'match': scenario-to-method snapping rounds */
+  matchRounds?: BlueprintMatchRound[]
+  unlockEvidenceIds?: string[]
+  outroLines?: DialogueLine[]
+}
+
+export interface SortingTrayDef {
+  id: string
+  label: BilingualText
+  sublabel: BilingualText
+  color: 'gold' | 'teal' | 'violet' | 'crimson'
+  icon: string
+}
+
+export interface SortingItemDef {
+  id: string
+  title: BilingualText
+  detail: BilingualText
+  correctTrayId: string
+  correctNote: BilingualText
+  wrongHint: BilingualText
+}
+
+export interface SortingDeskStep {
+  id: string
+  type: 'sorting_desk'
+  title: BilingualText
+  instruction: BilingualText
+  backgroundId: string
+  conceptTag: BilingualText
+  trays: SortingTrayDef[]
+  items: SortingItemDef[]
+  unlockEvidenceIds?: string[]
+  outroLines?: DialogueLine[]
+}
+
+export interface RedactorToken {
+  id: string
+  label: BilingualText
+  value: BilingualText
+  /** True if this is private identifying info that MUST be black-marker redacted */
+  isPrivate: boolean
+  feedback: BilingualText
+}
+
+export interface PrivacyRedactorStep {
+  id: string
+  type: 'privacy_redactor'
+  title: BilingualText
+  instruction: BilingualText
+  backgroundId: string
+  conceptTag: BilingualText
+  documentTitle: BilingualText
+  documentCode: string
+  excerptIntro: BilingualText
+  tokens: RedactorToken[]
+  unlockEvidenceIds?: string[]
+  outroLines?: DialogueLine[]
+}
+
+export interface GlitchRound {
+  id: string
+  conceptTag: BilingualText
+  /** Sentence tokens — exactly ONE has isGlitch: true */
+  tokens: {
+    id: string
+    text: BilingualText
+    isGlitch?: boolean
+  }[]
+  replacements: {
+    id: string
+    label: BilingualText
+    isCorrect: boolean
+    wrongFeedback?: BilingualText
+  }[]
+  fixedExplanation: BilingualText
+}
+
+export interface GlitchFixerStep {
+  id: string
+  type: 'glitch_fixer'
+  title: BilingualText
+  instruction: BilingualText
+  backgroundId: string
+  conceptTag: BilingualText
+  rounds: GlitchRound[]
+  unlockEvidenceIds?: string[]
+  outroLines?: DialogueLine[]
+}
+
+export interface DocumentClause {
+  id: string
+  clauseNumber: string
+  text: BilingualText
+  isRedFlag: boolean
+  flagNote: BilingualText
+}
+
+export interface InspectableDocument {
+  id: string
+  stampCode: string
+  headerTitle: BilingualText
+  senderLine: BilingualText
+  clauses: DocumentClause[]
+  correctVerdict: 'approve' | 'reject'
+  shoutText: BilingualText
+  successNote: BilingualText
+  wrongVerdictHint: BilingualText
+  missingFlagsHint: BilingualText
+}
+
+export interface DocumentInspectorStep {
+  id: string
+  type: 'document_inspector'
+  title: BilingualText
+  instruction: BilingualText
+  backgroundId: string
+  conceptTag: BilingualText
+  /** Optional intro dialogue before sliding the document onto the desk */
+  introLines?: DialogueLine[]
+  documents: InspectableDocument[]
+  unlockEvidenceIds?: string[]
+  outroLines?: DialogueLine[]
 }
 
 export interface TestimonyStatement {
@@ -145,11 +335,21 @@ export interface ShowdownStep {
   victoryLines: DialogueLine[]
 }
 
-export type EpisodeStep = BriefingStep | CrossExamStep | ShowdownStep
+export type EpisodeStep =
+  | BriefingStep
+  | BlueprintBuilderStep
+  | SortingDeskStep
+  | PrivacyRedactorStep
+  | GlitchFixerStep
+  | DocumentInspectorStep
+  | CrossExamStep
+  | ShowdownStep
 
 export interface EpisodeAct {
   id: string
   actNumber: string
+  phase?: 'prologue' | 'trial'
+  tensionLevel?: 'cozy' | 'high' | 'climax'
   title: BilingualText
   subtitle: BilingualText
   locationStamp: string

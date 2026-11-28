@@ -26,6 +26,16 @@ export function App() {
   )
   const cssVars = useMemo(() => themeToCssVars(theme), [theme])
 
+  const firstTrialActIndex = useMemo(() => {
+    const idx = episode.acts.findIndex((a) => a.phase !== 'prologue')
+    return idx >= 0 ? idx : 0
+  }, [episode.acts])
+
+  const hasPrologue = useMemo(
+    () => episode.acts.some((a) => a.phase === 'prologue'),
+    [episode.acts],
+  )
+
   const [savedProgress, setSavedProgress] = useState<SaveState | null>(() =>
     loadSaveState(episode.id),
   )
@@ -109,19 +119,42 @@ export function App() {
     [episode.id],
   )
 
+  const handleSkipToTrial = useCallback(
+    (selectedDifficulty?: DifficultyMode) => {
+      const targetDiff = selectedDifficulty ?? difficulty
+      setDifficulty(targetDiff)
+      setActIndex(firstTrialActIndex)
+      setStepIndex(0)
+      setCredibility(MAX_CREDIBILITY)
+      // Unlock all study cards so players skipping the Prologue have their full Folio ready
+      setUnlockedEvidenceIds(episode.evidence.map((e) => e.id))
+      setMistakes([])
+      setCorrectFirstTryCount(0)
+      setTotalChallengesCount(0)
+      setScreen('playing')
+    },
+    [difficulty, firstTrialActIndex, episode.evidence],
+  )
+
   const handleContinueSaved = useCallback(() => {
     if (!savedProgress) return
+    const safeActIdx = Math.min(savedProgress.actIndex, Math.max(0, episode.acts.length - 1))
+    const safeAct = episode.acts[safeActIdx]
+    const safeStepIdx = Math.min(
+      savedProgress.stepIndex,
+      Math.max(0, (safeAct?.steps.length ?? 1) - 1),
+    )
     setDifficulty(savedProgress.difficulty)
     setArabicMode(savedProgress.arabicMode)
-    setActIndex(savedProgress.actIndex)
-    setStepIndex(savedProgress.stepIndex)
+    setActIndex(safeActIdx)
+    setStepIndex(safeStepIdx)
     setCredibility(Math.max(1, savedProgress.credibility))
     setUnlockedEvidenceIds(savedProgress.unlockedEvidenceIds)
     setMistakes(savedProgress.mistakes)
     setCorrectFirstTryCount(savedProgress.correctFirstTryCount)
     setTotalChallengesCount(savedProgress.totalChallengesCount)
     setScreen('playing')
-  }, [savedProgress])
+  }, [savedProgress, episode.acts])
 
   const handleUnlockEvidence = useCallback((ids: string[]) => {
     setUnlockedEvidenceIds((prev) => Array.from(new Set([...prev, ...ids])))
@@ -129,12 +162,18 @@ export function App() {
 
   const handleRecordMistake = useCallback(
     (mistake: MistakeRecord) => {
+      const currentAct = episode.acts[actIndex]
+      const inPrologue = currentAct?.phase === 'prologue'
+      if (inPrologue) {
+        // Prologue is stress-free training — never deduct Exam Mode credibility seals!
+        return
+      }
       setMistakes((prev) => [...prev, mistake])
       if (difficulty === 'exam') {
         setCredibility((c) => Math.max(0, c - 1))
       }
     },
-    [difficulty],
+    [difficulty, episode.acts, actIndex],
   )
 
   const handleRecordChallengeResult = useCallback((firstTryCorrect: boolean) => {
@@ -149,7 +188,13 @@ export function App() {
     if (stepIndex + 1 < currentAct.steps.length) {
       setStepIndex((s) => s + 1)
     } else if (actIndex + 1 < episode.acts.length) {
-      setActIndex((a) => a + 1)
+      const nextActIdx = actIndex + 1
+      // When transitioning from the last Prologue chapter into the Trial, ensure all Study Cards are unlocked & seals are fresh
+      if (currentAct.phase === 'prologue' && episode.acts[nextActIdx]?.phase !== 'prologue') {
+        setUnlockedEvidenceIds(episode.evidence.map((e) => e.id))
+        setCredibility(MAX_CREDIBILITY)
+      }
+      setActIndex(nextActIdx)
       setStepIndex(0)
     } else {
       // Ensure every card is available on the Master Study Cheat Sheet
@@ -168,10 +213,12 @@ export function App() {
           arabicMode={arabicMode}
           audioOn={audioOn}
           savedProgress={savedProgress}
+          hasPrologue={hasPrologue}
           onSelectDifficulty={setDifficulty}
           onChangeArabicMode={setArabicMode}
           onToggleAudio={handleToggleAudio}
           onStartNew={() => startFreshSession(difficulty)}
+          onSkipToTrial={() => handleSkipToTrial(difficulty)}
           onContinue={handleContinueSaved}
         />
       )}
@@ -203,6 +250,7 @@ export function App() {
           onRecordMistake={handleRecordMistake}
           onRecordChallengeResult={handleRecordChallengeResult}
           onStepComplete={handleStepComplete}
+          onSkipToTrial={() => handleSkipToTrial()}
           onSwitchToStudyMode={() => {
             setDifficulty('study')
             setCredibility(MAX_CREDIBILITY)

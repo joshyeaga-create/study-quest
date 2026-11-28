@@ -1,11 +1,17 @@
 import archiveHallBg from '../assets/lexicon-archive/archive_hall_bg.webp'
 import drBasilImg from '../assets/lexicon-archive/dr_basil.webp'
 import drBasilShockedImg from '../assets/lexicon-archive/dr_basil_shocked.webp'
+import highTensionTribunalBg from '../assets/lexicon-archive/high_tension_tribunal_bg.webp'
 import profNadiaImg from '../assets/lexicon-archive/prof_nadia.webp'
 import minaImg from '../assets/lexicon-archive/researcher_mina.webp'
 import minaShockedImg from '../assets/lexicon-archive/researcher_mina_shocked.webp'
 import reviewChamberBg from '../assets/lexicon-archive/review_chamber_bg.webp'
+import studyDeskBg from '../assets/lexicon-archive/study_desk_bg.webp'
 import type { EpisodeData } from '../engine/types'
+import {
+  ACT2_HIGH_STAKES_CONSENT_AUDIT,
+  PROLOGUE_ACTS_SOURCES_OF_LINGUISTIC_RESEARCH,
+} from './prologue-sources-of-linguistic-research'
 
 export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
   id: 'sources-of-linguistic-research-m1',
@@ -25,15 +31,17 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
     egyptian: 'مصادر البحث اللغوي',
   },
   tagline: {
-    en: 'Audit a viral linguistics grant proposal, expose methodological & ethical blunders, and master academic sources.',
-    fusha: 'دقّق مقترحاً بحثياً ذائع الصيت، واكشف أخطاءه المنهجية والأخلاقية، وأتقن مصادر البحث اللغوي.',
-    egyptian: 'راجع مقترح بحث تريندي، واكشف الغلطات المنهجية والأخلاقية، وافهم مصادر البحث اللغوي صح.',
+    en: 'Master the full subject in a hands-on retro Prologue with 5 tactile mini-games, then expose Dr. Basil in a high-tension Tribunal!',
+    fusha: 'أتقن المنهج كاملاً في تمهيد تفاعلي بـ ٥ ألعاب عملية، ثم اكشف د. باسل في محكمة تحكيم عالية التوتر!',
+    egyptian: 'افهم المنهج كله عملي بـ 5 ألعاب تفاعلية ممتعة في التمهيد، وبعدين افضح د. باسل في محكمة تحكيم مشتعلة!',
   },
-  estimatedMinutes: 14,
+  estimatedMinutes: 18,
   titleBackgroundId: 'archive_hall',
   backgrounds: {
     archive_hall: archiveHallBg,
+    study_desk: studyDeskBg,
     review_chamber: reviewChamberBg,
+    high_tension_tribunal: highTensionTribunalBg,
   },
   cast: {
     nadia: {
@@ -475,165 +483,32 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
   },
   acts: [
     // =========================================================================
-    // ACT I — THE RESEARCH BLUEPRINT (Lecture 1: Process, Methodology, Sources)
+    // FULL INTERACTIVE 3-CHAPTER TRAINING PROLOGUE (COZY STUDY DESK + 5 LABS)
+    // =========================================================================
+    ...PROLOGUE_ACTS_SOURCES_OF_LINGUISTIC_RESEARCH,
+
+    // =========================================================================
+    // TRIAL ACT I — THE METHODOLOGICAL AUDIT (HIGH-TENSION TRIBUNAL)
     // =========================================================================
     {
       id: 'act-1',
-      actNumber: 'ACT I',
+      actNumber: 'TRIAL ACT I',
+      phase: 'trial',
+      tensionLevel: 'high',
       title: {
-        en: 'The Research Blueprint',
-        fusha: 'مخطط البحث اللغوي',
-        egyptian: 'خريطة البحث اللغوي',
+        en: 'The Methodological Audit',
+        fusha: 'محاكمة مخطط البحث اللغوي',
+        egyptian: 'محاكمة خطة البحث والمنهجية',
       },
       subtitle: {
-        en: 'Questions, Hypotheses, Methodologies & Source Tiers',
-        fusha: 'الأسئلة والفرضيات والمناهج ومستويات المصادر',
-        egyptian: 'أسئلة البحث والفرضيات والمناهج وأنواع المصادر',
+        en: 'High-Stakes Tribunal · Expose Dr. Basil’s Methods & Source Flaws',
+        fusha: 'محكمة عالية التوتر · اكشف أخطاء د. باسل المنهجية والمصدرية',
+        egyptian: 'محكمة عالية التوتر · افضح غلطات د. باسل في المنهجية والمصادر',
       },
-      locationStamp: 'GRAND ARCHIVE READING ROOM',
-      timeStamp: 'ACT I · 09:50 AM',
-      defaultBackgroundId: 'archive_hall',
+      locationStamp: 'NIGHT PEER-REVIEW TRIBUNAL',
+      timeStamp: 'TRIAL I · 09:50 PM',
+      defaultBackgroundId: 'high_tension_tribunal',
       steps: [
-        {
-          id: 'act1-briefing',
-          type: 'briefing',
-          title: {
-            en: 'Briefing: Rules of the Linguistic Research Process',
-            fusha: 'إحاطة: قواعد عملية البحث اللغوي',
-            egyptian: 'مراجعة سريعة: قواعد البحث اللغوي',
-          },
-          backgroundId: 'archive_hall',
-          lines: [
-            {
-              speakerId: 'nadia',
-              expression: 'neutral',
-              text: {
-                en: 'Welcome to the Archive, Junior Reviewer! Before Dr. Basil takes the podium, let us sharpen our **Archive Folio** with the fundamentals of the **linguistic research process**.',
-                fusha: 'أهلاً بك في الأرشيف أيها المحكّم المساعد! قبل أن يصعد د. باسل إلى المنصة، لنجهّز **ملف الأرشيف** بأساسيات **عملية البحث اللغوي**.',
-                egyptian: 'أهلاً بيك في الأرشيف يا بطل! قبل ما د. باسل يطلع على المنصة، خلينا نجهّز **دوسيه الأرشيف** بأساسيات **خطوات البحث اللغوي**.',
-              },
-            },
-            {
-              speakerId: 'nadia',
-              expression: 'confident',
-              sfx: 'chime',
-              unlockEvidenceIds: ['ev-research-question'],
-              text: {
-                en: 'Step 1 is **Identifying a Research Question**. A strong question must satisfy three rules: **Relevance** (fills a knowledge gap), **Specificity** (focused, never vague like *"What is language?"*), and **Feasibility** (answerable with your time & resources).',
-                fusha: 'الخطوة الأولى هي **تحديد سؤال البحث**. يجب أن يستوفي السؤال القوي ثلاثة شروط: **الصلة (Relevance)** لسدّ فجوة معرفية، و**التحديد (Specificity)** بعيداً عن العموميات مثل «ما هي اللغة؟»، و**القابلية للتنفيذ (Feasibility)** ضمن الوقت والموارد.',
-                egyptian: 'أول خطوة هي **سؤال البحث (Research Question)**. السؤال الصح لازم يكون فيه 3 حاجات: **Relevance** (مهم وبيسد فجوة)، **Specificity** (محدد مش عايم زي «إيه هي اللغة؟»)، و**Feasibility** (تقدر تجاوبه بوقتك وإمكانياتك).',
-              },
-            },
-            {
-              speakerId: 'nadia',
-              expression: 'neutral',
-              text: {
-                en: 'Step 2 is **Formulating a Hypothesis** — a *testable prediction* of your study’s outcome. Make it **SMART**: **S**pecific, **M**easurable, **A**chievable, **R**elevant, and **T**ime-bound. For example: *"Older generations use slang less frequently than younger generations in urban areas."*',
-                fusha: 'الخطوة الثانية هي **صياغة الفرضية (Hypothesis)**، وهي تنبؤ قابل للاختبار لنتائج الدراسة وفق معيار **SMART**: محددة، قابلة للقياس، قابلة للتحقيق، ذات صلة، ومقيدة بزمن. مثال: «تستخدم الأجيال الأكبر العامية بوتيرة أقل من الشباب في المدن.»',
-                egyptian: 'تاني خطوة هي **الفرضية (Hypothesis)** — وده توقع قابل للاختبار ولازم يكون **SMART** (محدد، قابل للقياس، واقعي، مرتبط، وبوقت). زي: «الأجيال الأكبر بتستخدم العامية أقل من الشباب في المدن.»',
-              },
-            },
-            {
-              speakerId: 'nadia',
-              expression: 'confident',
-              sfx: 'chime',
-              unlockEvidenceIds: ['ev-methodology'],
-              text: {
-                en: 'Next, **Designing Research Methodology**! Choose a design (*experimental, correlational, or descriptive*) and match your approach: **Quantitative** uses *numerical data* for patterns & statistical trends; **Qualitative** uses *non-numerical data* (interviews, observations, documents) to explore meanings & experiences; **Mixed Methods** combines both.',
-                fusha: 'بعد ذلك نأتي إلى **تصميم منهجية البحث**! نختار التصميم (تجريبي، ارتباطي، أو وصفي) والنهج المناسب: **الكمّي (Quantitative)** للبيانات الرقمية والاتجاهات الإحصائية، و**النوعي (Qualitative)** للبيانات غير الرقمية كالمقابلات والملاحظات لاستكشاف المعاني، و**المختلط (Mixed Methods)** للجمع بينهما.',
-                egyptian: 'بعدها **تصميم المنهجية (Methodology)**! بتختار التصميم (تجريبي، ارتباطي، وصفي) والنوع: **Quantitative** للأرقام والإحصائيات والأنماط، **Qualitative** للكلام والمقابلات والملاحظات عشان تفهم المعاني والتجارب، و**Mixed Methods** بيجمع الاتنين.',
-              },
-            },
-            {
-              speakerId: 'nadia',
-              expression: 'neutral',
-              sfx: 'chime',
-              unlockEvidenceIds: ['ev-sources-hierarchy', 'ev-key-pillars'],
-              text: {
-                en: 'Finally, never confuse your **Research Sources**: **Primary** = original research (journal articles, books, conference papers, raw linguistic data); **Secondary** = interpretations/analyses (literature reviews, textbooks, encyclopedias); **Tertiary** = directories pointing to them (bibliographies, indexes, databases). Keep your **Theoretical Framework**, **Reliability & Validity**, and **Interdisciplinary Approach** (sociology, psychology, computer science) sharp!',
-                fusha: 'وأخيراً، لا تخلط بين **مصادر البحث**: **الأولية** هي البحوث والبيانات الأصلية (مقالات المجلات، الكتب، أوراق المؤتمرات)، و**الثانوية** تفسيراتها (مراجعات الأدبيات، الكتب الدراسية، الموسوعات)، و**الثالثية** هي الفهارس والببليوغرافيات وقواعد البيانات. ولا تنسَ **الإطار النظري** و**الموثوقية والصدق** و**المنهج متعدد التخصصات** (علم الاجتماع والنفس والحاسوب).',
-                egyptian: 'وأخيراً، أوعى تتلخبط في **المصادر**: **Primary** يعني بحث أصلي أو بيانات خام (مقالات مجلات، مؤتمرات)، **Secondary** يعني شرح وتحليل ليها (كتب دراسية، موسوعات، مراجعات)، و**Tertiary** يعني فهارس وببليوغرافيات وقواعد بيانات. وافتكر دايماً الـ **Theoretical Framework** و**Reliability & Validity** والاستفادة من تخصصات تانية!',
-              },
-            },
-          ],
-          checkIn: {
-            id: 'act1-checkin',
-            speakerId: 'nadia',
-            conceptTag: {
-              en: 'Primary vs. Secondary vs. Tertiary Sources',
-              fusha: 'الفرق بين المصادر الأولية والثانوية والثالثية',
-              egyptian: 'الفرق بين Primary و Secondary و Tertiary',
-            },
-            prompt: {
-              en: 'Quick warm-up before we enter the Review Chamber: A **linguistics textbook** summarizing twenty classic dialect studies is what kind of source?',
-              fusha: 'اختبار سريع قبل دخول قاعة التحكيم: **كتاب دراسي في اللغويات** يلخّص عشرين دراسة كلاسيكية في اللهجات، إلى أي فئة من المصادر ينتمي؟',
-              egyptian: 'سؤال تسخين سريع قبل ما ندخل القاعة: **كتاب جامعي (Textbook)** بيلخص ويشرح عشرين دراسة قديمة عن اللهجات — ده يعتبر مصدر إيه؟',
-            },
-            options: [
-              {
-                id: 'opt-primary',
-                label: {
-                  en: 'Primary Source (original data)',
-                  fusha: 'مصدر أولي (بيانات أصلية)',
-                  egyptian: 'مصدر أولي (Primary)',
-                },
-                isCorrect: false,
-                responseLines: [
-                  {
-                    speakerId: 'nadia',
-                    expression: 'thinking',
-                    text: {
-                      en: 'Careful! **Primary sources** are original research articles, conference papers, or raw linguistic data. A **textbook** interprets and summarizes primary studies — making it a **Secondary Source**!',
-                      fusha: 'انتبه! **المصادر الأولية** هي المقالات البحثية الأصلية أو أوراق المؤتمرات أو البيانات الخام. أما **الكتاب الدراسي** فيفسّر ويلخّص تلك الدراسات، لذا فهو **مصدر ثانوي (Secondary Source)**!',
-                      egyptian: 'خلي بالك! الـ **Primary** هو البحث الأصلي أو البيانات الخام. لكن الـ **Textbook** بيشرح ويلخّص أبحاث تانية، فده **Secondary Source**!',
-                    },
-                  },
-                ],
-              },
-              {
-                id: 'opt-secondary',
-                label: {
-                  en: 'Secondary Source (interpretation & analysis)',
-                  fusha: 'مصدر ثانوي (تفسير وتحليل)',
-                  egyptian: 'مصدر ثانوي (Secondary)',
-                },
-                isCorrect: true,
-                responseLines: [
-                  {
-                    speakerId: 'nadia',
-                    expression: 'confident',
-                    sfx: 'chime',
-                    text: {
-                      en: 'Spot on! Textbooks, literature reviews, and encyclopedias analyze and interpret primary research — textbook **Secondary Sources**. Now let’s face Dr. Basil!',
-                      fusha: 'أحسنت! الكتب الدراسية ومراجعات الأدبيات والموسوعات تحلّل وتفسّر البحوث الأصلية، فهي **مصادر ثانوية**. هيا لنواجه د. باسل!',
-                      egyptian: 'برافو عليك! الكتب الدراسية والموسوعات ومراجعات الأدبيات كلها **Secondary Sources**. يلا بينا نواجه د. باسل!',
-                    },
-                  },
-                ],
-              },
-              {
-                id: 'opt-tertiary',
-                label: {
-                  en: 'Tertiary Source (index or database)',
-                  fusha: 'مصدر ثالثي (فهرس أو قاعدة بيانات)',
-                  egyptian: 'مصدر ثالثي (Tertiary)',
-                },
-                isCorrect: false,
-                responseLines: [
-                  {
-                    speakerId: 'nadia',
-                    expression: 'thinking',
-                    text: {
-                      en: 'Not quite! **Tertiary sources** are bibliographies, indexes, and databases that *point* you to other sources. A **textbook** interprets primary work, so it’s a **Secondary Source**.',
-                      fusha: 'ليس تماماً! **المصادر الثالثية** هي الببليوغرافيات والفهارس وقواعد البيانات التي ترشدك إلى المصادر. أما **الكتاب الدراسي** فيفسّر البحوث الأولية، فهو **مصدر ثانوي**.',
-                      egyptian: 'قربت بس لأ! الـ **Tertiary** ده فهرس أو ببليوغرافيا أو قاعدة بيانات بتدلك على المصادر. إنما الـ **Textbook** بيشرح الأبحاث، فده **Secondary Source**.',
-                    },
-                  },
-                ],
-              },
-            ],
-          },
-        },
         // Cross-Examination 1A: Dr. Basil's Research Question & Methodology
         {
           id: 'act1-exam-1',
@@ -648,7 +523,7 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
             fusha: 'افحص ادعاءات د. باسل حول سؤال بحثه ومنهجيته',
             egyptian: 'دقّق في كلام د. باسل عن سؤال البحث والمنهجية بتاعته',
           },
-          backgroundId: 'review_chamber',
+          backgroundId: 'high_tension_tribunal',
           witnessId: 'basil',
           conceptTag: {
             en: 'Quantitative vs. Qualitative Methodology',
@@ -858,7 +733,7 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
             fusha: 'اكشف خلط د. باسل بين المصادر الأولية والثانوية والثالثية',
             egyptian: 'اقفش د. باسل وهو بيلخبط بين المصادر الأولية والثانوية والثالثية',
           },
-          backgroundId: 'review_chamber',
+          backgroundId: 'high_tension_tribunal',
           witnessId: 'basil',
           conceptTag: {
             en: 'Primary, Secondary & Tertiary Sources',
@@ -1012,68 +887,28 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
     },
 
     // =========================================================================
-    // ACT II — THE ETHICS AUDIT (Informed Consent, Privacy, Data Ownership)
+    // TRIAL ACT II — THE ETHICS & CONSENT TRIBUNAL (HIGH-TENSION + PAPERS PLEASE)
     // =========================================================================
     {
       id: 'act-2',
-      actNumber: 'ACT II',
+      actNumber: 'TRIAL ACT II',
+      phase: 'trial',
+      tensionLevel: 'high',
       title: {
-        en: 'The Ethics Audit',
-        fusha: 'تدقيق أخلاقيات البحث',
-        egyptian: 'تفتيش أخلاقيات البحث',
+        en: 'The Ethics & Consent Crisis',
+        fusha: 'محاكمة أخلاقيات البحث والخصوصية',
+        egyptian: 'محاكمة الأخلاقيات والموافقة المستنيرة',
       },
       subtitle: {
-        en: 'Informed Consent, Privacy, Anonymization & Data Sharing',
-        fusha: 'الموافقة المستنيرة والخصوصية وإخفاء الهوية ومشاركة البيانات',
-        egyptian: 'الموافقة الواعية والخصوصية وإخفاء الهوية وحماية البيانات',
+        en: 'High-Stakes Consent Desk Audit & Witness Cross-Examination',
+        fusha: 'تفتيش استمارة الموافقة واستجواب الشهود تحت الضغط',
+        egyptian: 'تفتيش استمارة الموافقة واستجواب الشهود في المحكمة',
       },
-      locationStamp: 'PEER REVIEW ETHICS CHAMBER',
-      timeStamp: 'ACT II · 10:35 AM',
-      defaultBackgroundId: 'archive_hall',
+      locationStamp: 'NIGHT ETHICS TRIBUNAL',
+      timeStamp: 'TRIAL II · 10:35 PM',
+      defaultBackgroundId: 'high_tension_tribunal',
       steps: [
-        {
-          id: 'act2-briefing',
-          type: 'briefing',
-          title: {
-            en: 'Briefing: Ethical Considerations in Linguistic Research',
-            fusha: 'إحاطة: الاعتبارات الأخلاقية في البحث اللغوي',
-            egyptian: 'مراجعة سريعة: أخلاقيات البحث اللغوي',
-          },
-          backgroundId: 'archive_hall',
-          lines: [
-            {
-              speakerId: 'nadia',
-              expression: 'neutral',
-              text: {
-                en: 'In linguistic fieldwork, you work with real human voices. Before Mina testifies, let us load the **Ethics Protocols** into your Folio.',
-                fusha: 'في العمل الميداني اللغوي، نتعامل مع أصوات بشر حقيقيين. قبل أن تدلي مينا بشهادتها، لنُدرج **بروتوكولات الأخلاقيات** في ملفك.',
-                egyptian: 'في أبحاث اللغويات الميدانية إحنا بنتعامل مع ناس حقيقية. قبل ما مينا تشهد، تعالى نضيف **قواعد الأخلاقيات** في الدوسيه بتاعك.',
-              },
-            },
-            {
-              speakerId: 'nadia',
-              expression: 'confident',
-              sfx: 'chime',
-              unlockEvidenceIds: ['ev-informed-consent'],
-              text: {
-                en: 'First is **Informed Consent** — voluntary agreement after participants are fully informed. Remember its 3 elements: **Disclosure** (purpose, procedures, risks/benefits, and **right to withdraw at any time**), **Voluntariness** (zero pressure or coercion), and **Comprehension** (clear, simple language + extra explanation if needed).',
-                fusha: 'أولاً **الموافقة المستنيرة (Informed Consent)**، وتقوم على ثلاثة عناصر: **الإفصاح (Disclosure)** عن الغرض والإجراءات والمخاطر والفوائد وحق الانسحاب في أي وقت، و**الطوعية (Voluntariness)** دون ضغط أو إكراه، و**الاستيعاب (Comprehension)** بلغة واضحة وبسيطة.',
-                egyptian: 'أول حاجة **Informed Consent** وليها 3 شروط أساسية: **Disclosure** (توضح الهدف والخطوات والمخاطر وإن ليهم حق ينسحبوا في أي وقت)، **Voluntariness** (بمزاجهم من غير أي ضغط أو إجبار)، و**Comprehension** (تتكلم بلغة بسيطة ومفهومة).',
-              },
-            },
-            {
-              speakerId: 'nadia',
-              expression: 'confident',
-              sfx: 'chime',
-              unlockEvidenceIds: ['ev-privacy-data'],
-              text: {
-                en: 'Second is **Privacy & Confidentiality**! Watch this exam favorite: **Anonymization** means **removing** identifying details (names, addresses) completely; **Pseudonymization** means **replacing** identifiers with **codes or pseudonyms**. Pair them with **Secure Data Storage**, clear **Data Ownership**, **Data Sharing Agreements**, and **Data Archiving**!',
-                fusha: 'ثانياً **الخصوصية والسرية**! انتبه لهذا الفارق الجوهري: **إخفاء الهوية (Anonymization)** يعني **إزالة** البيانات التعريفية تماماً كالأسماء والعناوين؛ بينما **التسمية المستعارة (Pseudonymization)** تعني **استبدالها** برموز أو أسماء مستعارة. ويُضاف إليها التخزين الآمن، وتحديد ملكية البيانات، واتفاقيات المشاركة، وأرشفة البيانات.',
-                egyptian: 'تاني حاجة **الخصوصية والسرية**! وركّز في الفرق المهم ده: **Anonymization** يعني بتمسح الاسم والعنوان خالص، إنما **Pseudonymization** بتبدّلهم بأكواد أو أسماء مستعارة. ومعاهم **التخزين الآمن** و**ملكية البيانات** و**اتفاقيات المشاركة** و**الأرشفة (Archiving)**!',
-              },
-            },
-          ],
-        },
+        ACT2_HIGH_STAKES_CONSENT_AUDIT,
         // Cross-Examination 2A: Mina's Informed Consent Violation
         {
           id: 'act2-exam-1',
@@ -1088,7 +923,7 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
             fusha: 'دقّق في كيفية حصول مينا على موافقة المشاركين في الجامعة',
             egyptian: 'راجع إزاي مينا خدت موافقة الطلبة المشاركين في البحث',
           },
-          backgroundId: 'review_chamber',
+          backgroundId: 'high_tension_tribunal',
           witnessId: 'mina',
           conceptTag: {
             en: 'Informed Consent (Disclosure, Voluntariness, Comprehension)',
@@ -1240,7 +1075,7 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
             fusha: 'تحقّق من كيفية تعامل مينا مع الخصوصية والسرية ومشاركة البيانات',
             egyptian: 'اتأكد إزاي مينا حفظت خصوصية وسرية بيانات المشاركين',
           },
-          backgroundId: 'review_chamber',
+          backgroundId: 'high_tension_tribunal',
           witnessId: 'mina',
           conceptTag: {
             en: 'Anonymization vs. Pseudonymization & Secure Storage',
@@ -1373,68 +1208,27 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
     },
 
     // =========================================================================
-    // ACT III — THE JOURNAL TRIBUNAL & FINAL SHOWDOWN (Lecture 2)
+    // TRIAL ACT III — THE JOURNAL TRIBUNAL & CLIMAX SHOWDOWN
     // =========================================================================
     {
       id: 'act-3',
-      actNumber: 'ACT III',
+      actNumber: 'TRIAL ACT III',
+      phase: 'trial',
+      tensionLevel: 'climax',
       title: {
-        en: 'The Journal Tribunal',
-        fusha: 'محكمة المجلات الأكاديمية',
-        egyptian: 'محكمة المجلات العلمية',
+        en: 'The Final Journal Showdown',
+        fusha: 'المواجهة النهائية في محكمة المجلات',
+        egyptian: 'المواجهة الأخيرة في محكمة المجلات',
       },
       subtitle: {
-        en: 'Academic Journals, Quality Metrics & Access Routes',
-        fusha: 'المجلات الأكاديمية ومعايير الجودة ومسارات الوصول',
-        egyptian: 'المجلات العلمية ومعايير جودتها وطرق الوصول ليها',
+        en: 'Climax Tribunal · Journals, Quality Metrics & Access Routes',
+        fusha: 'ذروة المحاكمة · المجلات الأكاديمية ومعايير الجودة ومسارات الوصول',
+        egyptian: 'ذروة المحاكمة · المجلات العلمية ومعايير جودتها وطرق الوصول',
       },
       locationStamp: 'THE GRAND LEXICON TRIBUNAL',
-      timeStamp: 'ACT III · 11:15 AM',
-      defaultBackgroundId: 'archive_hall',
+      timeStamp: 'CLIMAX · 11:15 PM',
+      defaultBackgroundId: 'high_tension_tribunal',
       steps: [
-        {
-          id: 'act3-briefing',
-          type: 'briefing',
-          title: {
-            en: 'Briefing: Traditional Sources — Academic Journals',
-            fusha: 'إحاطة: المصادر التقليدية — المجلات الأكاديمية',
-            egyptian: 'مراجعة سريعة: المجلات الأكاديمية (Lecture 2)',
-          },
-          backgroundId: 'archive_hall',
-          lines: [
-            {
-              speakerId: 'nadia',
-              expression: 'confident',
-              sfx: 'chime',
-              unlockEvidenceIds: ['ev-academic-journals'],
-              text: {
-                en: 'We’ve reached the final act — **Lecture 2: Academic Journals**! Academic journals are **peer-reviewed** periodicals publishing original research articles, review articles, and book reviews. Experts evaluate every article *before* publication to guarantee quality and reliability.',
-                fusha: 'وصلنا إلى الفصل الأخير — **المحاضرة الثانية: المجلات الأكاديمية**! هي دوريات **محكَّمة (Peer-reviewed)** تنشر مقالات بحثية أصلية ومقالات مراجعة ومراجعات كتب، حيث يقيّمها خبراء قبل النشر لضمان الجودة والموثوقية.',
-                egyptian: 'وصلنا للفصل الأخير — **المحاضرة التانية: المجلات العلمية (Academic Journals)**! دي دوريات **مُحكَّمة (Peer-reviewed)** بتتنشر فيها أبحاث أصلية ومراجعات، وخبراء في المجال بيراجعوها قبل النشر عشان يضمنوا الجودة والمصداقية.',
-              },
-            },
-            {
-              speakerId: 'nadia',
-              expression: 'neutral',
-              text: {
-                en: 'How do you find relevant journals? 4 ways: **1) Consult your supervisor/advisor**, **2) Bibliographic databases** like *JSTOR*, *Google Scholar*, and *Web of Science*, **3) Citation indexes**, and **4) Your university library/librarians**. And evaluate quality via 5 factors: **Impact Factor**, **Peer Review Process**, **Editorial Board**, **Citation Index**, and **Publisher Reputation**!',
-                fusha: 'كيف نجد المجلات المناسبة؟ بـ ٤ طرق: **١) استشارة المشرف**، **٢) قواعد البيانات الببليوغرافية** مثل *JSTOR* و*Google Scholar* و*Web of Science*، **٣) فهارس الاستشهاد**، و**٤) مكتبة الجامعة**. ونقيّم جودتها بـ ٥ معايير: **معامل التأثير (Impact Factor)**، **عملية مراجعة الأقران**، **هيئة التحرير**، **مؤشر الاستشهاد**، و**سمعة الناشر**.',
-                egyptian: 'وإزاي تلاقي المجلات المناسبة؟ بـ 4 طرق: **1) اسأل مشرفك**، **2) قواعد البيانات** زي *JSTOR* و*Google Scholar* و*Web of Science*، **3) فهارس الاستشهادات**، **4) مكتبة الجامعة**. وتقيّم الجودة بـ 5 عوامل: **Impact Factor**، **Peer Review**، **Editorial Board**، **Citation Index**، و**سمعة الناشر**.',
-              },
-            },
-            {
-              speakerId: 'nadia',
-              expression: 'confident',
-              sfx: 'chime',
-              unlockEvidenceIds: ['ev-journal-access'],
-              text: {
-                en: 'Lastly, memorize the **4 ways to access journal articles**: **1) University Library** subscriptions, **2) Direct Purchase**, **3) Open Access Journals** (free online, no subscription/purchase), and **4) Interlibrary Loan** (when your library does *not* subscribe to a journal). Let’s finish Dr. Basil’s audit!',
-                fusha: 'وأخيراً، احفظ **طرق الوصول الأربع إلى مقالات المجلات**: **١) مكتبة الجامعة**، **٢) الشراء المباشر**، **٣) مجلات الوصول المفتوح (Open Access)** المجانية، و**٤) الإعارة بين المكتبات (Interlibrary Loan)** عندما لا تشترك مكتبتك في مجلة ما. هيا لنحسم تدقيق د. باسل!',
-                egyptian: 'وآخر حاجة، احفظ الـ **4 طرق للوصول للمقالات**: **1) مكتبة الجامعة**، **2) الشراء المباشر**، **3) Open Access** (مجاناً أونلاين من غير اشتراك)، و**4) Interlibrary Loan** (لما جامعتك متكونش مشتركة في المجلة). يلا نحسم القضية مع د. باسل!',
-              },
-            },
-          ],
-        },
         // Cross-Examination 3A: Dr. Basil's Fake "Academic Journal"
         {
           id: 'act3-exam-1',
@@ -1449,7 +1243,7 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
             fusha: 'اكشف ادعاء د. باسل حول مقاله المنشور الأبرز',
             egyptian: 'اكشف كدبة د. باسل عن المجلة اللي نشر فيها بحثه',
           },
-          backgroundId: 'review_chamber',
+          backgroundId: 'high_tension_tribunal',
           witnessId: 'basil',
           conceptTag: {
             en: 'Academic Journals & Peer Review Standards',
@@ -1593,7 +1387,7 @@ export const SOURCES_OF_LINGUISTIC_RESEARCH_EPISODE: EpisodeData = {
             fusha: 'اجمع كل ما تعلمته في الوحدة الأولى لإنقاذ الدراسة ونَيل ختم المحكّم!',
             egyptian: 'اجمع كل اللي ذاكرته في Module 1 عشان تنقذ البحث وتاخد ختم المحكّم!',
           },
-          backgroundId: 'review_chamber',
+          backgroundId: 'high_tension_tribunal',
           introLines: [
             {
               speakerId: 'nadia',

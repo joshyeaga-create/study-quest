@@ -17,10 +17,12 @@ interface TitleScreenProps {
   arabicMode: ArabicMode
   audioOn: boolean
   savedProgress: SaveState | null
+  hasPrologue: boolean
   onSelectDifficulty: (mode: DifficultyMode) => void
   onChangeArabicMode: (mode: ArabicMode) => void
   onToggleAudio: () => void
   onStartNew: () => void
+  onSkipToTrial: () => void
   onContinue: () => void
 }
 
@@ -31,14 +33,17 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   arabicMode,
   audioOn,
   savedProgress,
+  hasPrologue,
   onSelectDifficulty,
   onChangeArabicMode,
   onToggleAudio,
   onStartNew,
+  onSkipToTrial,
   onContinue,
 }) => {
   const bgUrl = episode.backgrounds[episode.titleBackgroundId]
   const canContinue = Boolean(savedProgress && !savedProgress.completed)
+  const trialCount = episode.acts.filter((a) => a.phase !== 'prologue').length
 
   return (
     <main className="title-screen" aria-label="Game Title Menu">
@@ -99,7 +104,10 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <div className="title-world-kicker">
           <span className="case-chip">{episode.episodeNumber}</span>
           <span className="world-name">{theme.label}</span>
-          <span className="time-chip">~{episode.estimatedMinutes} MIN · {episode.acts.length} ACTS</span>
+          <span className="time-chip">
+            ~{episode.estimatedMinutes} MIN ·{' '}
+            {hasPrologue ? `PROLOGUE + ${trialCount} TRIAL ACTS` : `${episode.acts.length} ACTS`}
+          </span>
         </div>
 
         <h1 className="title-main-heading">
@@ -130,7 +138,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           >
             <span className="mode-badge">∞ RETRIES</span>
             <span className="mode-title">STUDY MODE</span>
-            <span className="mode-desc">Unlimited retries, learn stress-free at your own pace</span>
+            <span className="mode-desc">Unlimited retries through both Prologue &amp; Trial</span>
           </button>
 
           <button
@@ -145,9 +153,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               onSelectDifficulty('exam')
             }}
           >
-            <span className="mode-badge">5 SEALS · RANK</span>
+            <span className="mode-badge">5 SEALS · HIGH TENSION</span>
             <span className="mode-title">EXAM MODE</span>
-            <span className="mode-desc">Strict credibility seals &amp; S/A/B/C final certification</span>
+            <span className="mode-desc">Safe Prologue training, then strict shattering seals in the Trial</span>
           </button>
         </div>
 
@@ -192,8 +200,24 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             >
               <span>CONTINUE</span>
               <span className="continue-meta">
-                {episode.acts[savedProgress.actIndex]?.actNumber ?? 'ACT I'}
+                {episode.acts[savedProgress.actIndex]?.actNumber ?? 'PROLOGUE'}
               </span>
+            </button>
+          )}
+
+          {hasPrologue && (
+            <button
+              id="btn-skip-to-trial"
+              type="button"
+              className="pixel-cta-skip"
+              onClick={() => {
+                audio.unlock()
+                audio.playDeskSlam()
+                onSkipToTrial()
+              }}
+              title="Already studied? Jump straight to Dr. Basil's Trial with all Study Cards unlocked"
+            >
+              <span>⚡ SKIP TO TRIAL</span>
             </button>
           )}
         </div>

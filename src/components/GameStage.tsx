@@ -9,13 +9,16 @@ import type {
   DifficultyMode,
   EpisodeAct,
   EpisodeData,
+  EpisodeStep,
   ExpressionKey,
   MistakeRecord,
   ShowdownStep,
   ThemeTokens,
 } from '../engine/types'
 import { ArabicToggles } from './ArabicToggles'
+import { ChalkboardOverlay } from './ChalkboardOverlay'
 import { FolioDrawer } from './FolioDrawer'
+import { MiniGameStage, type MiniGameStep } from './MiniGameStage'
 import { BilingualBlock } from './RichText'
 
 interface GameStageProps {
@@ -35,6 +38,7 @@ interface GameStageProps {
   onRecordMistake: (mistake: MistakeRecord) => void
   onRecordChallengeResult: (firstTryCorrect: boolean) => void
   onStepComplete: () => void
+  onSkipToTrial: () => void
   onSwitchToStudyMode: () => void
   onRestoreCredibility: () => void
   onReturnTitle: () => void
@@ -43,12 +47,30 @@ interface GameStageProps {
 type SubPhase =
   | 'act_banner'
   | 'dialogue'
+  | 'minigame'
   | 'briefing_checkin'
   | 'cross_statements'
   | 'cross_subdialogue'
   | 'showdown_stage'
   | 'showdown_subdialogue'
   | 'exam_depleted'
+
+function isMiniGameStep(step: EpisodeStep): step is MiniGameStep {
+  return (
+    step.type === 'blueprint_builder' ||
+    step.type === 'sorting_desk' ||
+    step.type === 'privacy_redactor' ||
+    step.type === 'glitch_fixer' ||
+    step.type === 'document_inspector'
+  )
+}
+
+function stepHasIntroDialogue(step: EpisodeStep): boolean {
+  if (step.type === 'document_inspector') {
+    return Boolean(step.introLines && step.introLines.length > 0)
+  }
+  return !isMiniGameStep(step)
+}
 
 export const GameStage: React.FC<GameStageProps> = ({
   episode,
@@ -67,14 +89,27 @@ export const GameStage: React.FC<GameStageProps> = ({
   onRecordMistake,
   onRecordChallengeResult,
   onStepComplete,
+  onSkipToTrial,
   onSwitchToStudyMode,
   onRestoreCredibility,
   onReturnTitle,
 }) => {
   const act: EpisodeAct = episode.acts[actIndex]
   const step = act.steps[stepIndex]
+  const isPrologue = act.phase === 'prologue'
+  const isHighTension = !isPrologue
+  const isDangerLow = isHighTension && difficulty === 'exam' && credibility <= 2 && credibility > 0
 
-  const [subPhase, setSubPhase] = useState<SubPhase>(stepIndex === 0 ? 'act_banner' : 'dialogue')
+  const initialSubPhaseForStep = useCallback(
+    (s: EpisodeStep, sIdx: number): SubPhase => {
+      if (sIdx === 0) return 'act_banner'
+      if (isMiniGameStep(s) && !stepHasIntroDialogue(s)) return 'minigame'
+      return 'dialogue'
+    },
+    [],
+  )
+
+  const [subPhase, setSubPhase] = useState<SubPhase>(() => initialSubPhaseForStep(step, stepIndex))
   const [lineIdx, setLineIdx] = useState(0)
   const [subLines, setSubLines] = useState<DialogueLine[]>([])
   const [subLineIdx, setSubLineIdx] = useState(0)
@@ -99,6 +134,7 @@ export const GameStage: React.FC<GameStageProps> = ({
   const [shoutOverlay, setShoutOverlay] = useState<BilingualText | null>(null)
   const [isShaking, setIsShaking] = useState(false)
   const [isFlashing, setIsFlashing] = useState(false)
+  const [shatteringSealIdx, setShatteringSealIdx] = useState<number | null>(null)
   const lastStepKeyRef = useRef<string>('')
 
   // Reset local step state whenever actIndex or stepIndex changes
@@ -117,28 +153,53 @@ export const GameStage: React.FC<GameStageProps> = ({
     setFolioOpen(false)
     setFolioPresentMode(false)
     setVisibleChars(0)
+    setSubPhase(initialSubPhaseForStep(step, stepIndex))
 
-    if (stepIndex === 0) {
-      setSubPhase('act_banner')
+    // Switch retro BGM mood per phase & step type
+    if (act.phase === 'prologue') {
+      audio.setBgmTrack('prologue')
+    } else if (step.type === 'showdown') {
+      audio.setBgmTrack('showdown')
+    } else if (step.type === 'cross_exam' || step.type === 'document_inspector') {
+      audio.setBgmTrack('audit')
     } else {
-      setSubPhase('dialogue')
+      audio.setBgmTrack('briefing')
     }
+  }, [actIndex, stepIndex, step, act.phase, initialSubPhaseForStep])
 
-    // Switch retro BGM mood per step type
-    if (step.type === 'briefing') audio.setBgmTrack('briefing')
-    else if (step.type === 'cross_exam') audio.setBgmTrack('audit')
-    else audio.setBgmTrack('showdown')
-  }, [actIndex, stepIndex, step.type])
+  // Subtle low-credibility tension heartbeat during high-stakes Exam Mode trial moments
+  useEffect(() => {
+    if (!isDangerLow) return
+    if (
+      subPhase !== 'cross_statements' &&
+      subPhase !== 'showdown_stage' &&
+      subPhase !== 'minigame'
+    ) {
+      return
+    }
+    const id = window.setInterval(() => {
+      audio.playHeartbeat()
+    }, 2600)
+    return () => window.clearInterval(id)
+  }, [isDangerLow, subPhase])
 
   // Auto-advance Act Banner
   useEffect(() => {
     if (subPhase !== 'act_banner') return
-    audio.playFolioChime()
+    if (isPrologue) {
+      audio.playFolioChime()
+    } else {
+      audio.playDeskSlam()
+    }
     const timer = window.setTimeout(() => {
-      setSubPhase('dialogue')
-    }, 1750)
+      if (isMiniGameStep(step) && !stepHasIntroDialogue(step)) {
+        setSubPhase('minigame')
+      } else {
+        setSubPhase('dialogue')
+      }
+    }, 1850)
     return () => window.clearTimeout(timer)
-  }, [subPhase])
+  }, [subPhase, isPrologue, step])
 
   const triggerShakeAndFlash = useCallback((shake = true, flash = true) => {
     if (shake) {
@@ -150,6 +211,26 @@ export const GameStage: React.FC<GameStageProps> = ({
       window.setTimeout(() => setIsFlashing(false), 260)
     }
   }, [])
+
+  const triggerSealPenalty = useCallback(
+    (mistake: MistakeRecord) => {
+      onRecordMistake(mistake)
+      if (!isPrologue && difficulty === 'exam') {
+        const lostIdx = Math.max(0, credibility - 1)
+        setShatteringSealIdx(lostIdx)
+        audio.playSealShatter()
+        triggerShakeAndFlash(true, true)
+        window.setTimeout(() => setShatteringSealIdx(null), 650)
+        if (credibility - 1 <= 0) {
+          setSubPhase('exam_depleted')
+        }
+      } else {
+        audio.playWrongBuzz()
+        triggerShakeAndFlash(true, false)
+      }
+    },
+    [onRecordMistake, isPrologue, difficulty, credibility, triggerShakeAndFlash],
+  )
 
   const triggerShout = useCallback(
     (banner: BilingualText, onDone?: () => void) => {
@@ -164,12 +245,31 @@ export const GameStage: React.FC<GameStageProps> = ({
     [triggerShakeAndFlash],
   )
 
+  const unlockEvidenceWithToast = useCallback(
+    (ids?: string[]) => {
+      if (!ids || ids.length === 0) return
+      const newlyUnlocked = ids.filter((id) => !unlockedEvidenceIds.includes(id))
+      if (newlyUnlocked.length === 0) return
+      onUnlockEvidence(newlyUnlocked)
+      setUnreadFolioCount((c) => c + newlyUnlocked.length)
+      const firstCard = episode.evidence.find((e) => e.id === newlyUnlocked[0])
+      setFolioToast(
+        newlyUnlocked.length > 1
+          ? `${newlyUnlocked.length} Study Cards Logged in ${theme.folioTerm.en}!`
+          : `${firstCard?.title.en ?? 'Study Card'} logged!`,
+      )
+      window.setTimeout(() => setFolioToast(null), 2900)
+    },
+    [unlockedEvidenceIds, onUnlockEvidence, episode.evidence, theme.folioTerm.en],
+  )
+
   // Determine active dialogue line currently displayed
   const activeDialogueLine: DialogueLine | null = useMemo(() => {
     if (subPhase === 'dialogue') {
       if (step.type === 'briefing') return step.lines[lineIdx] ?? null
       if (step.type === 'cross_exam') return step.introLines[lineIdx] ?? null
       if (step.type === 'showdown') return step.introLines[lineIdx] ?? null
+      if (step.type === 'document_inspector') return step.introLines?.[lineIdx] ?? null
     }
     if (subPhase === 'cross_subdialogue' || subPhase === 'showdown_subdialogue') {
       return subLines[subLineIdx] ?? null
@@ -221,22 +321,7 @@ export const GameStage: React.FC<GameStageProps> = ({
       triggerShakeAndFlash(Boolean(activeDialogueLine.shake), Boolean(activeDialogueLine.flash))
     }
 
-    if (activeDialogueLine.unlockEvidenceIds && activeDialogueLine.unlockEvidenceIds.length > 0) {
-      const newlyUnlocked = activeDialogueLine.unlockEvidenceIds.filter(
-        (id) => !unlockedEvidenceIds.includes(id),
-      )
-      if (newlyUnlocked.length > 0) {
-        onUnlockEvidence(newlyUnlocked)
-        setUnreadFolioCount((c) => c + newlyUnlocked.length)
-        const firstCard = episode.evidence.find((e) => e.id === newlyUnlocked[0])
-        setFolioToast(
-          newlyUnlocked.length > 1
-            ? `${newlyUnlocked.length} Study Cards Logged in ${theme.folioTerm.en}!`
-            : `${firstCard?.title.en ?? 'Study Card'} logged!`,
-        )
-        window.setTimeout(() => setFolioToast(null), 2900)
-      }
-    }
+    unlockEvidenceWithToast(activeDialogueLine.unlockEvidenceIds)
   }, [
     activeDialogueLine,
     actIndex,
@@ -246,10 +331,7 @@ export const GameStage: React.FC<GameStageProps> = ({
     subLineIdx,
     statementIdx,
     showdownStageIdx,
-    unlockedEvidenceIds,
-    onUnlockEvidence,
-    episode.evidence,
-    theme.folioTerm.en,
+    unlockEvidenceWithToast,
     triggerShakeAndFlash,
   ])
 
@@ -260,7 +342,14 @@ export const GameStage: React.FC<GameStageProps> = ({
   )
 
   useEffect(() => {
-    if (!activeDialogueLine || subPhase === 'act_banner' || subPhase === 'exam_depleted') return
+    if (
+      !activeDialogueLine ||
+      subPhase === 'act_banner' ||
+      subPhase === 'exam_depleted' ||
+      subPhase === 'minigame'
+    ) {
+      return
+    }
     if (visibleChars < activeDialogueLine.text.en.length) {
       const timer = window.setTimeout(() => {
         setVisibleChars((c) => Math.min(activeDialogueLine.text.en.length, c + 2))
@@ -282,10 +371,14 @@ export const GameStage: React.FC<GameStageProps> = ({
   const handleAdvanceDialogue = useCallback(() => {
     audio.unlock()
     if (subPhase === 'act_banner') {
-      setSubPhase('dialogue')
+      if (isMiniGameStep(step) && !stepHasIntroDialogue(step)) {
+        setSubPhase('minigame')
+      } else {
+        setSubPhase('dialogue')
+      }
       return
     }
-    if (shoutOverlay || folioOpen) return
+    if (shoutOverlay || folioOpen || subPhase === 'minigame') return
 
     if (isTyping) {
       finishTyping()
@@ -303,6 +396,15 @@ export const GameStage: React.FC<GameStageProps> = ({
           setSubPhase('briefing_checkin')
         } else {
           onStepComplete()
+        }
+        return
+      }
+      if (step.type === 'document_inspector') {
+        const introLen = step.introLines?.length ?? 0
+        if (lineIdx + 1 < introLen) {
+          setLineIdx((i) => i + 1)
+        } else {
+          setSubPhase('minigame')
         }
         return
       }
@@ -336,7 +438,12 @@ export const GameStage: React.FC<GameStageProps> = ({
         if (afterSubDialogue === 'return_statements') {
           setSubPhase('cross_statements')
         } else if (afterSubDialogue === 'advance_step') {
-          if (step.type === 'cross_exam' && step.outroLines && step.outroLines.length > 0 && subLines !== step.outroLines) {
+          if (
+            step.type === 'cross_exam' &&
+            step.outroLines &&
+            step.outroLines.length > 0 &&
+            subLines !== step.outroLines
+          ) {
             setSubLines(step.outroLines)
             setSubLineIdx(0)
             setAfterSubDialogue('finish_showdown')
@@ -375,6 +482,26 @@ export const GameStage: React.FC<GameStageProps> = ({
     onStepComplete,
   ])
 
+  // Mini-game completion handler
+  const handleMiniGameComplete = useCallback(
+    (firstTryPerfect: boolean) => {
+      if (!isMiniGameStep(step)) return
+      unlockEvidenceWithToast(step.unlockEvidenceIds)
+      if (!isPrologue) {
+        onRecordChallengeResult(firstTryPerfect)
+      }
+      if (step.outroLines && step.outroLines.length > 0) {
+        setSubLines(step.outroLines)
+        setSubLineIdx(0)
+        setAfterSubDialogue('finish_showdown')
+        setSubPhase('cross_subdialogue')
+      } else {
+        onStepComplete()
+      }
+    },
+    [step, unlockEvidenceWithToast, isPrologue, onRecordChallengeResult, onStepComplete],
+  )
+
   // Briefing Check-In choice handler
   const handleBriefingChoice = (optionId: string) => {
     if (step.type !== 'briefing' || !step.checkIn) return
@@ -383,7 +510,7 @@ export const GameStage: React.FC<GameStageProps> = ({
     audio.unlock()
     if (opt.isCorrect) {
       audio.playFolioChime()
-      onRecordChallengeResult(!hadMistakeOnCurrentChallenge)
+      if (!isPrologue) onRecordChallengeResult(!hadMistakeOnCurrentChallenge)
       setSubLines(opt.responseLines)
       setSubLineIdx(0)
       setAfterSubDialogue('advance_step')
@@ -446,20 +573,15 @@ export const GameStage: React.FC<GameStageProps> = ({
           setSubPhase('cross_subdialogue')
         })
       } else {
-        audio.playWrongBuzz()
-        triggerShakeAndFlash(true, false)
         setHadMistakeOnCurrentChallenge(true)
         const hint = hasContradictionHere ? step.wrongEvidenceHint : step.wrongStatementHint
         setFeedbackBanner(hint)
-        onRecordMistake({
+        triggerSealPenalty({
           stepId: step.id,
           conceptTag: step.conceptTag,
           attemptedLabel: card?.title ?? { en: cardId },
           hint,
         })
-        if (difficulty === 'exam' && credibility - 1 <= 0) {
-          setSubPhase('exam_depleted')
-        }
       }
       return
     }
@@ -477,20 +599,15 @@ export const GameStage: React.FC<GameStageProps> = ({
           setSubPhase('showdown_subdialogue')
         })
       } else {
-        audio.playWrongBuzz()
-        triggerShakeAndFlash(true, false)
         setHadMistakeOnCurrentChallenge(true)
         const hint = stage.wrongEvidenceFeedback ?? { en: 'Check your Folio cards carefully!' }
         setFeedbackBanner(hint)
-        onRecordMistake({
+        triggerSealPenalty({
           stepId: `${step.id}-${stage.id}`,
           conceptTag: stage.conceptTag,
           attemptedLabel: card?.title ?? { en: cardId },
           hint,
         })
-        if (difficulty === 'exam' && credibility - 1 <= 0) {
-          setSubPhase('exam_depleted')
-        }
       }
     }
   }
@@ -514,20 +631,15 @@ export const GameStage: React.FC<GameStageProps> = ({
         setSubPhase('showdown_subdialogue')
       })
     } else {
-      audio.playWrongBuzz()
-      triggerShakeAndFlash(true, false)
       setHadMistakeOnCurrentChallenge(true)
       const hint = opt.wrongFeedback ?? { en: 'Not quite — try another deduction!' }
       setFeedbackBanner(hint)
-      onRecordMistake({
+      triggerSealPenalty({
         stepId: `${step.id}-${stage.id}`,
         conceptTag: stage.conceptTag,
         attemptedLabel: opt.label,
         hint,
       })
-      if (difficulty === 'exam' && credibility - 1 <= 0) {
-        setSubPhase('exam_depleted')
-      }
     }
   }
 
@@ -539,7 +651,9 @@ export const GameStage: React.FC<GameStageProps> = ({
         setFolioPresentMode(false)
         return
       }
-      if (folioOpen || shoutOverlay || subPhase === 'exam_depleted') return
+      if (folioOpen || shoutOverlay || subPhase === 'exam_depleted' || subPhase === 'minigame') {
+        return
+      }
 
       if (e.key === 'f' || e.key === 'F') {
         setFolioOpen(true)
@@ -603,15 +717,26 @@ export const GameStage: React.FC<GameStageProps> = ({
     stageCharacter?.sprites.neutral ??
     null
 
-  const phaseLabel =
-    step.type === 'briefing'
-      ? 'BRIEFING'
-      : step.type === 'cross_exam'
-        ? 'PEER AUDIT'
-        : 'FINAL SHOWDOWN'
+  const hasChalkboard = Boolean(activeDialogueLine?.chalkboard && subPhase !== 'minigame')
+
+  const phaseLabel = isPrologue
+    ? isMiniGameStep(step)
+      ? 'HANDS-ON LAB'
+      : 'TRAINING PROLOGUE'
+    : step.type === 'briefing'
+      ? 'TRIAL BRIEFING'
+      : step.type === 'document_inspector'
+        ? 'DOCUMENT AUDIT'
+        : step.type === 'cross_exam'
+          ? 'HIGH-STAKES AUDIT'
+          : 'FINAL SHOWDOWN'
 
   return (
-    <div className={`game-shell ${isShaking ? 'is-shaking' : ''}`}>
+    <div
+      className={`game-shell ${isShaking ? 'is-shaking' : ''} ${
+        isHighTension ? 'is-high-tension' : 'is-cozy-prologue'
+      } ${isDangerLow ? 'is-danger-low' : ''}`}
+    >
       {/* TOP RETRO HUD BAR */}
       <header className="game-hud">
         <div className="hud-left">
@@ -627,28 +752,50 @@ export const GameStage: React.FC<GameStageProps> = ({
           >
             ◀ MENU
           </button>
-          <div className="hud-act-chip">
+          <div className={`hud-act-chip ${isHighTension ? 'is-trial-chip' : ''}`}>
             <span className="hud-act-num">{act.actNumber}</span>
             <span className="hud-phase-tag">{phaseLabel}</span>
           </div>
         </div>
 
         <div className="hud-center">
-          {difficulty === 'exam' ? (
-            <div className="credibility-bar" aria-label={`Credibility: ${credibility} of ${maxCredibility}`}>
-              <span className="credibility-label">{theme.credibilityTerm.en}</span>
+          {isPrologue ? (
+            <div className="prologue-hud-group">
+              <div className="prologue-safe-pill">🎓 SAFE PRACTICE · NO SEALS LOST</div>
+              <button
+                id="btn-hud-skip-trial"
+                type="button"
+                className="hud-skip-btn"
+                onClick={() => {
+                  audio.playDeskSlam()
+                  onSkipToTrial()
+                }}
+              >
+                SKIP TO TRIAL ⏭
+              </button>
+            </div>
+          ) : difficulty === 'exam' ? (
+            <div
+              className={`credibility-bar ${isDangerLow ? 'is-critical' : ''}`}
+              aria-label={`Credibility: ${credibility} of ${maxCredibility}`}
+            >
+              <span className="credibility-label">
+                {isDangerLow ? '⚠ CRITICAL SEALS' : theme.credibilityTerm.en}
+              </span>
               <div className="seal-pips">
                 {Array.from({ length: maxCredibility }).map((_, idx) => (
                   <span
                     key={idx}
-                    className={`seal-pip ${idx < credibility ? 'is-intact' : 'is-broken'}`}
+                    className={`seal-pip ${idx < credibility ? 'is-intact' : 'is-broken'} ${
+                      shatteringSealIdx === idx ? 'is-shattering' : ''
+                    }`}
                     aria-hidden="true"
                   />
                 ))}
               </div>
             </div>
           ) : (
-            <div className="study-mode-pill">∞ STUDY MODE</div>
+            <div className="study-mode-pill">∞ STUDY MODE · HIGH-TENSION TRIAL</div>
           )}
         </div>
 
@@ -690,21 +837,34 @@ export const GameStage: React.FC<GameStageProps> = ({
       </header>
 
       {/* MAIN RETRO STAGE */}
-      <main className="stage-container">
-        <section className="visual-stage" aria-label="Game Scene">
+      <main className={`stage-container ${subPhase === 'minigame' ? 'is-minigame-mode' : ''}`}>
+        <section
+          className={`visual-stage ${hasChalkboard ? 'has-chalkboard' : ''} ${
+            subPhase === 'minigame' ? 'is-minigame-stage' : ''
+          }`}
+          aria-label="Game Scene"
+        >
           <div
             className="stage-bg"
             style={{ backgroundImage: `url(${bgUrl})` }}
             aria-hidden="true"
           />
           <div className="stage-vignette" aria-hidden="true" />
+          {isHighTension && <div className="trial-tension-aura" aria-hidden="true" />}
           <div className="title-scanlines subtle" aria-hidden="true" />
 
           {/* Step Header Ribbon */}
-          <div className="stage-step-ribbon">
+          <div className={`stage-step-ribbon ${isHighTension ? 'is-trial-ribbon' : ''}`}>
             <span className="step-ribbon-dot" aria-hidden="true" />
             <span className="step-ribbon-title">{step.title.en}</span>
           </div>
+
+          {/* High-Tension Alert Tag during Trial */}
+          {isHighTension && subPhase !== 'act_banner' && (
+            <div className={`trial-tension-tag ${isDangerLow ? 'is-critical' : ''}`}>
+              {isDangerLow ? '🚨 DANGER: FINAL SEALS' : '⚖ LIVE TRIBUNAL'}
+            </div>
+          )}
 
           {/* Statement Progress Pips during Cross-Examination */}
           {step.type === 'cross_exam' && subPhase === 'cross_statements' && (
@@ -739,19 +899,48 @@ export const GameStage: React.FC<GameStageProps> = ({
             </div>
           )}
 
-          {/* Pixel-Art Character Portrait */}
-          {portraitSrc && (
-            <div
-              className={`character-portrait-wrap ${
-                isTyping && activeDialogueLine?.speakerId === stageCharacterId ? 'is-talking' : ''
-              } ${activeExpression === 'shocked' ? 'is-shocked' : ''}`}
-            >
-              <img
-                src={portraitSrc}
-                alt={stageCharacter?.name.en ?? 'Character'}
-                className="character-sprite"
-                draggable={false}
+          {/* Interactive Mini-Game Desk Overlay */}
+          {subPhase === 'minigame' && isMiniGameStep(step) ? (
+            <div className="minigame-stage-wrap">
+              <MiniGameStage
+                step={step}
+                arabicMode={arabicMode}
+                isPrologue={isPrologue}
+                onMistake={triggerSealPenalty}
+                onTriggerShake={triggerShakeAndFlash}
+                onTriggerShout={triggerShout}
+                onComplete={handleMiniGameComplete}
               />
+            </div>
+          ) : (
+            <div className={`stage-actors-row ${hasChalkboard ? 'is-split-chalkboard' : ''}`}>
+              {/* Pixel-Art Character Portrait */}
+              {portraitSrc && (
+                <div
+                  className={`character-portrait-wrap ${
+                    isTyping && activeDialogueLine?.speakerId === stageCharacterId
+                      ? 'is-talking'
+                      : ''
+                  } ${activeExpression === 'shocked' ? 'is-shocked' : ''} ${
+                    hasChalkboard ? 'is-chalkboard-presenter' : ''
+                  }`}
+                >
+                  <img
+                    src={portraitSrc}
+                    alt={stageCharacter?.name.en ?? 'Character'}
+                    className="character-sprite"
+                    draggable={false}
+                  />
+                </div>
+              )}
+
+              {/* Live Visual Teaching Chalkboard beside Prof. Nadia */}
+              {hasChalkboard && activeDialogueLine?.chalkboard && (
+                <ChalkboardOverlay
+                  visual={activeDialogueLine.chalkboard}
+                  arabicMode={arabicMode}
+                />
+              )}
             </div>
           )}
 
@@ -769,8 +958,10 @@ export const GameStage: React.FC<GameStageProps> = ({
           {/* Act Transition Banner Overlay */}
           {subPhase === 'act_banner' && (
             <div className="act-banner-overlay" onClick={handleAdvanceDialogue}>
-              <div className="act-banner-card">
-                <span className="act-banner-stamp">{act.timeStamp} · {act.locationStamp}</span>
+              <div className={`act-banner-card ${isHighTension ? 'is-trial-banner' : 'is-prologue-banner'}`}>
+                <span className="act-banner-stamp">
+                  {act.timeStamp} · {act.locationStamp}
+                </span>
                 <div className="act-banner-num">{act.actNumber}</div>
                 <h1 className="act-banner-title">
                   <BilingualBlock text={act.title} arabicMode={arabicMode} showBadge={false} />
@@ -798,245 +989,260 @@ export const GameStage: React.FC<GameStageProps> = ({
           )}
         </section>
 
-        {/* RETRO DIALOGUE & INTERACTION CONSOLE */}
-        <section className="dialogue-console" aria-label="Dialogue and Controls">
-          {subPhase === 'exam_depleted' ? (
-            <div className="depleted-panel">
-              <h2 className="depleted-title">CREDIBILITY SEALS DEPLETED!</h2>
-              <p className="depleted-text">
-                No worries — peer review takes sharp eyes! Review your Archive Folio and either retry this round with fresh seals or switch to Study Mode for unlimited retries.
-              </p>
-              <div className="depleted-actions">
-                <button
-                  type="button"
-                  className="pixel-cta-primary"
-                  onClick={() => {
-                    audio.playFolioChime()
-                    onRestoreCredibility()
-                    setFeedbackBanner(null)
-                    setSubPhase(step.type === 'showdown' ? 'showdown_stage' : 'cross_statements')
-                  }}
-                >
-                  ↻ RETRY ROUND (FRESH SEALS)
-                </button>
-                <button
-                  type="button"
-                  className="pixel-cta-secondary"
-                  onClick={() => {
-                    audio.playUiClick()
-                    onSwitchToStudyMode()
-                    setFeedbackBanner(null)
-                    setSubPhase(step.type === 'showdown' ? 'showdown_stage' : 'cross_statements')
-                  }}
-                >
-                  ∞ SWITCH TO STUDY MODE
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Speaker Nameplate */}
-              {activeSpeaker && (
-                <div className="speaker-bar">
-                  <div
-                    className="speaker-nameplate"
-                    style={{ borderColor: activeSpeaker.accentColor }}
-                  >
-                    <span
-                      className="speaker-dot"
-                      style={{ backgroundColor: activeSpeaker.accentColor }}
-                      aria-hidden="true"
-                    />
-                    <span className="speaker-name-en">{activeSpeaker.name.en}</span>
-                    {arabicMode !== 'off' && (
-                      <span className="speaker-name-ar" dir="rtl" lang="ar">
-                        · {arabicMode === 'fusha' ? activeSpeaker.name.fusha : activeSpeaker.name.egyptian}
-                      </span>
-                    )}
-                  </div>
-                  <span className="speaker-role-tag">{activeSpeaker.role.en}</span>
-                </div>
-              )}
-
-              {/* Feedback Hint Strip if player missed */}
-              {feedbackBanner && (
-                <div className="feedback-hint-strip" role="status">
-                  <span className="hint-icon">💡</span>
-                  <BilingualBlock text={feedbackBanner} arabicMode={arabicMode} compact />
-                </div>
-              )}
-
-              {/* Dialogue Text Box */}
-              {activeDialogueLine && (
-                <div
-                  className={`dialogue-box ${
-                    subPhase === 'cross_statements' ? 'is-testimony' : ''
-                  }`}
-                  onClick={() => {
-                    if (
-                      subPhase === 'dialogue' ||
-                      subPhase === 'cross_subdialogue' ||
-                      subPhase === 'showdown_subdialogue'
-                    ) {
-                      handleAdvanceDialogue()
-                    } else if (isTyping) {
-                      finishTyping()
-                    }
-                  }}
-                >
-                  <BilingualBlock
-                    text={activeDialogueLine.text}
-                    arabicMode={arabicMode}
-                    visibleEnChars={visibleChars}
-                  />
-                </div>
-              )}
-
-              {/* CONTEXTUAL ACTION CONTROLS */}
-              <div className="console-actions">
-                {/* 1. Standard Dialogue Advance */}
-                {(subPhase === 'dialogue' ||
-                  subPhase === 'cross_subdialogue' ||
-                  subPhase === 'showdown_subdialogue') && (
+        {/* RETRO DIALOGUE & INTERACTION CONSOLE (hidden when Mini-Game occupies full workspace) */}
+        {subPhase !== 'minigame' && (
+          <section className="dialogue-console" aria-label="Dialogue and Controls">
+            {subPhase === 'exam_depleted' ? (
+              <div className="depleted-panel">
+                <h2 className="depleted-title">CREDIBILITY SEALS SHATTERED!</h2>
+                <p className="depleted-text">
+                  Dr. Basil almost slipped past the Tribunal! Check your Archive Folio and either retry this high-stakes round with fresh seals or switch to Study Mode for unlimited retries.
+                </p>
+                <div className="depleted-actions">
                   <button
-                    id="btn-dialogue-next"
                     type="button"
-                    className="pixel-cta-primary action-full-mobile"
-                    onClick={handleAdvanceDialogue}
+                    className="pixel-cta-primary"
+                    onClick={() => {
+                      audio.playFolioChime()
+                      onRestoreCredibility()
+                      setFeedbackBanner(null)
+                      if (isMiniGameStep(step)) {
+                        setSubPhase('minigame')
+                      } else {
+                        setSubPhase(step.type === 'showdown' ? 'showdown_stage' : 'cross_statements')
+                      }
+                    }}
                   >
-                    {isTyping ? 'REVEAL TEXT ▸' : 'CONTINUE ▸'}
+                    ↻ RETRY ROUND (FRESH SEALS)
                   </button>
+                  <button
+                    type="button"
+                    className="pixel-cta-secondary"
+                    onClick={() => {
+                      audio.playUiClick()
+                      onSwitchToStudyMode()
+                      setFeedbackBanner(null)
+                      if (isMiniGameStep(step)) {
+                        setSubPhase('minigame')
+                      } else {
+                        setSubPhase(step.type === 'showdown' ? 'showdown_stage' : 'cross_statements')
+                      }
+                    }}
+                  >
+                    ∞ SWITCH TO STUDY MODE
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Speaker Nameplate */}
+                {activeSpeaker && (
+                  <div className="speaker-bar">
+                    <div
+                      className="speaker-nameplate"
+                      style={{ borderColor: activeSpeaker.accentColor }}
+                    >
+                      <span
+                        className="speaker-dot"
+                        style={{ backgroundColor: activeSpeaker.accentColor }}
+                        aria-hidden="true"
+                      />
+                      <span className="speaker-name-en">{activeSpeaker.name.en}</span>
+                      {arabicMode !== 'off' && (
+                        <span className="speaker-name-ar" dir="rtl" lang="ar">
+                          ·{' '}
+                          {arabicMode === 'fusha'
+                            ? activeSpeaker.name.fusha
+                            : activeSpeaker.name.egyptian}
+                        </span>
+                      )}
+                    </div>
+                    <span className="speaker-role-tag">{activeSpeaker.role.en}</span>
+                  </div>
                 )}
 
-                {/* 2. Briefing Check-In Choices */}
-                {subPhase === 'briefing_checkin' &&
-                  step.type === 'briefing' &&
-                  step.checkIn && (
-                    <div className="choice-grid">
-                      {step.checkIn.options.map((opt, idx) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          className="pixel-choice-btn"
-                          onClick={() => handleBriefingChoice(opt.id)}
-                        >
-                          <span className="choice-key">{String.fromCharCode(65 + idx)}</span>
-                          <BilingualBlock text={opt.label} arabicMode={arabicMode} compact />
-                        </button>
-                      ))}
+                {/* Feedback Hint Strip if player missed */}
+                {feedbackBanner && (
+                  <div className="feedback-hint-strip" role="status">
+                    <span className="hint-icon">💡</span>
+                    <BilingualBlock text={feedbackBanner} arabicMode={arabicMode} compact />
+                  </div>
+                )}
+
+                {/* Dialogue Text Box */}
+                {activeDialogueLine && (
+                  <div
+                    className={`dialogue-box ${
+                      subPhase === 'cross_statements' ? 'is-testimony' : ''
+                    }`}
+                    onClick={() => {
+                      if (
+                        subPhase === 'dialogue' ||
+                        subPhase === 'cross_subdialogue' ||
+                        subPhase === 'showdown_subdialogue'
+                      ) {
+                        handleAdvanceDialogue()
+                      } else if (isTyping) {
+                        finishTyping()
+                      }
+                    }}
+                  >
+                    <BilingualBlock
+                      text={activeDialogueLine.text}
+                      arabicMode={arabicMode}
+                      visibleEnChars={visibleChars}
+                    />
+                  </div>
+                )}
+
+                {/* CONTEXTUAL ACTION CONTROLS */}
+                <div className="console-actions">
+                  {/* 1. Standard Dialogue Advance */}
+                  {(subPhase === 'dialogue' ||
+                    subPhase === 'cross_subdialogue' ||
+                    subPhase === 'showdown_subdialogue') && (
+                    <button
+                      id="btn-dialogue-next"
+                      type="button"
+                      className="pixel-cta-primary action-full-mobile"
+                      onClick={handleAdvanceDialogue}
+                    >
+                      {isTyping ? 'REVEAL TEXT ▸' : 'CONTINUE ▸'}
+                    </button>
+                  )}
+
+                  {/* 2. Briefing Check-In Choices */}
+                  {subPhase === 'briefing_checkin' &&
+                    step.type === 'briefing' &&
+                    step.checkIn && (
+                      <div className="choice-grid">
+                        {step.checkIn.options.map((opt, idx) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className="pixel-choice-btn"
+                            onClick={() => handleBriefingChoice(opt.id)}
+                          >
+                            <span className="choice-key">{String.fromCharCode(65 + idx)}</span>
+                            <BilingualBlock text={opt.label} arabicMode={arabicMode} compact />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                  {/* 3. Cross-Examination Controls */}
+                  {subPhase === 'cross_statements' && step.type === 'cross_exam' && (
+                    <div className="cross-controls">
+                      <button
+                        id="btn-stmt-prev"
+                        type="button"
+                        className="pixel-nav-btn"
+                        onClick={() => {
+                          audio.playUiClick()
+                          setFeedbackBanner(null)
+                          setStatementIdx(
+                            (i) => (i - 1 + step.statements.length) % step.statements.length,
+                          )
+                        }}
+                      >
+                        ◀ PREV
+                      </button>
+
+                      <button
+                        id="btn-press-statement"
+                        type="button"
+                        className="pixel-press-btn"
+                        onClick={handlePress}
+                      >
+                        <span>🔍 {theme.pressTerm.en}</span>
+                        {arabicMode !== 'off' && (
+                          <span className="btn-ar-sub" dir="rtl" lang="ar">
+                            {arabicMode === 'fusha' ? theme.pressTerm.fusha : theme.pressTerm.egyptian}
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        id="btn-present-proof"
+                        type="button"
+                        className="pixel-cta-danger"
+                        onClick={() => {
+                          audio.playUiClick()
+                          setFolioPresentMode(true)
+                          setFolioOpen(true)
+                          setUnreadFolioCount(0)
+                        }}
+                      >
+                        <span>⚡ {theme.presentTerm.en}</span>
+                        {arabicMode !== 'off' && (
+                          <span className="btn-ar-sub" dir="rtl" lang="ar">
+                            {arabicMode === 'fusha'
+                              ? theme.presentTerm.fusha
+                              : theme.presentTerm.egyptian}
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        id="btn-stmt-next"
+                        type="button"
+                        className="pixel-nav-btn"
+                        onClick={() => {
+                          audio.playUiClick()
+                          setFeedbackBanner(null)
+                          setStatementIdx((i) => (i + 1) % step.statements.length)
+                        }}
+                      >
+                        NEXT ▶
+                      </button>
                     </div>
                   )}
 
-                {/* 3. Cross-Examination Controls */}
-                {subPhase === 'cross_statements' && step.type === 'cross_exam' && (
-                  <div className="cross-controls">
-                    <button
-                      id="btn-stmt-prev"
-                      type="button"
-                      className="pixel-nav-btn"
-                      onClick={() => {
-                        audio.playUiClick()
-                        setFeedbackBanner(null)
-                        setStatementIdx(
-                          (i) => (i - 1 + step.statements.length) % step.statements.length,
+                  {/* 4. Final Showdown Controls */}
+                  {subPhase === 'showdown_stage' &&
+                    step.type === 'showdown' &&
+                    (() => {
+                      const stage = step.stages[showdownStageIdx]
+                      if (!stage) return null
+                      if (stage.mode === 'choice' && stage.options) {
+                        return (
+                          <div className="choice-grid">
+                            {stage.options.map((opt, idx) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                className="pixel-choice-btn"
+                                onClick={() => handleShowdownChoice(opt.id)}
+                              >
+                                <span className="choice-key">{idx + 1}</span>
+                                <BilingualBlock text={opt.label} arabicMode={arabicMode} compact />
+                              </button>
+                            ))}
+                          </div>
                         )
-                      }}
-                    >
-                      ◀ PREV
-                    </button>
-
-                    <button
-                      id="btn-press-statement"
-                      type="button"
-                      className="pixel-press-btn"
-                      onClick={handlePress}
-                    >
-                      <span>🔍 {theme.pressTerm.en}</span>
-                      {arabicMode !== 'off' && (
-                        <span className="btn-ar-sub" dir="rtl" lang="ar">
-                          {arabicMode === 'fusha' ? theme.pressTerm.fusha : theme.pressTerm.egyptian}
-                        </span>
-                      )}
-                    </button>
-
-                    <button
-                      id="btn-present-proof"
-                      type="button"
-                      className="pixel-cta-danger"
-                      onClick={() => {
-                        audio.playUiClick()
-                        setFolioPresentMode(true)
-                        setFolioOpen(true)
-                        setUnreadFolioCount(0)
-                      }}
-                    >
-                      <span>⚡ {theme.presentTerm.en}</span>
-                      {arabicMode !== 'off' && (
-                        <span className="btn-ar-sub" dir="rtl" lang="ar">
-                          {arabicMode === 'fusha' ? theme.presentTerm.fusha : theme.presentTerm.egyptian}
-                        </span>
-                      )}
-                    </button>
-
-                    <button
-                      id="btn-stmt-next"
-                      type="button"
-                      className="pixel-nav-btn"
-                      onClick={() => {
-                        audio.playUiClick()
-                        setFeedbackBanner(null)
-                        setStatementIdx((i) => (i + 1) % step.statements.length)
-                      }}
-                    >
-                      NEXT ▶
-                    </button>
-                  </div>
-                )}
-
-                {/* 4. Final Showdown Controls */}
-                {subPhase === 'showdown_stage' &&
-                  step.type === 'showdown' &&
-                  (() => {
-                    const stage = step.stages[showdownStageIdx]
-                    if (!stage) return null
-                    if (stage.mode === 'choice' && stage.options) {
+                      }
                       return (
-                        <div className="choice-grid">
-                          {stage.options.map((opt, idx) => (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              className="pixel-choice-btn"
-                              onClick={() => handleShowdownChoice(opt.id)}
-                            >
-                              <span className="choice-key">{idx + 1}</span>
-                              <BilingualBlock text={opt.label} arabicMode={arabicMode} compact />
-                            </button>
-                          ))}
+                        <div className="showdown-present-wrap">
+                          <button
+                            id="btn-showdown-open-folio"
+                            type="button"
+                            className="pixel-cta-danger"
+                            onClick={() => {
+                              audio.playUiClick()
+                              setFolioPresentMode(true)
+                              setFolioOpen(true)
+                            }}
+                          >
+                            ⚡ OPEN {theme.folioTerm.en.toUpperCase()} &amp; {theme.presentTerm.en}
+                          </button>
                         </div>
                       )
-                    }
-                    return (
-                      <div className="showdown-present-wrap">
-                        <button
-                          id="btn-showdown-open-folio"
-                          type="button"
-                          className="pixel-cta-danger"
-                          onClick={() => {
-                            audio.playUiClick()
-                            setFolioPresentMode(true)
-                            setFolioOpen(true)
-                          }}
-                        >
-                          ⚡ OPEN {theme.folioTerm.en.toUpperCase()} &amp; {theme.presentTerm.en}
-                        </button>
-                      </div>
-                    )
-                  })()}
-              </div>
-            </>
-          )}
-        </section>
+                    })()}
+                </div>
+              </>
+            )}
+          </section>
+        )}
       </main>
 
       {/* ARCHIVE FOLIO DRAWER / EVIDENCE PICKER */}
